@@ -1,19 +1,37 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./LearningRoadmap.css";
 
-const storageKey = "unicareerLearningRoadmap";
-
-const careerOptions = [
-  "Frontend Developer", "Backend Developer", "UI/UX Designer",
-  "Software Engineer", "Web Developer", "Mobile App Developer",
-  "Civil Engineer", "Electrical Engineer", "Mechanical Engineer",
-  "Computer Engineer", "Robotics Engineer", "Biomedical Engineer",
-  "Data Scientist", "Data Analyst", "AI Engineer",
-  "Cybersecurity Analyst", "Researcher", "Business Analyst",
-  "Entrepreneur", "Government Officer", "Lawyer", "Architect",
-  "Journalist", "Graphic Designer", "Accountant",
-  "Marketing Manager", "Pharmacist", "Agricultural Scientist"
+const popularCareers = [
+  "Frontend Developer",
+  "Backend Developer",
+  "UI/UX Designer",
+  "Software Engineer",
+  "Web Developer",
+  "Mobile App Developer",
+  "Civil Engineer",
+  "Electrical Engineer",
+  "Mechanical Engineer",
+  "Computer Engineer",
+  "Robotics Engineer",
+  "Biomedical Engineer",
+  "Data Scientist",
+  "Data Analyst",
+  "AI Engineer",
+  "Cybersecurity Analyst",
+  "Researcher",
+  "Business Analyst",
+  "Entrepreneur",
+  "Government Officer",
+  "Lawyer",
+  "Architect",
+  "Journalist",
+  "Graphic Designer",
+  "Accountant",
+  "Marketing Manager",
+  "Pharmacist",
+  "Agricultural Scientist",
+  "Database Administrator"
 ];
 
 const roadmaps = {
@@ -73,7 +91,7 @@ const roadmaps = {
       level: "Beginner",
       title: "Database Fundamentals",
       description: "Understand database design and data management.",
-      courses: "SQL, MySQL, Tables, Relationships",
+      courses: "SQL, MySQL, MongoDB, Tables, Relationships",
       duration: "2 weeks",
       practice: "Design a database for a student management system."
     },
@@ -276,6 +294,71 @@ const studyResources = {
   ]
 };
 
+function getCareerName(item) {
+  if (typeof item === "string") return item;
+  return item?.title || item?.name || item?.careerName || "";
+}
+
+function getSkillName(skill) {
+  if (typeof skill === "string") return skill;
+  return skill?.skillName || skill?.name || skill?.title || "";
+}
+
+function createCareerRoadmap(career) {
+  const requiredSkills = Array.isArray(career?.requiredSkills)
+    ? career.requiredSkills.map(getSkillName).filter(Boolean)
+    : [];
+
+  const skills = requiredSkills.length > 0
+    ? requiredSkills
+    : ["Core Concepts", "Professional Tools", "Problem Solving", "Practical Skills"];
+
+  const middle = Math.ceil(skills.length / 2);
+
+  return [
+    {
+      level: "Beginner",
+      title: `${career.title} Fundamentals`,
+      description: `Build a strong foundation for a career as a ${career.title}.`,
+      courses: `Career basics, ${skills.slice(0, middle).join(", ")}`,
+      duration: "2 weeks",
+      practice: `Research ${career.title} and practice the basic concepts.`
+    },
+    {
+      level: "Beginner",
+      title: "Core Skills Development",
+      description: "Learn the essential skills required for this career.",
+      courses: skills.slice(0, middle).join(", "),
+      duration: "3 weeks",
+      practice: "Complete small exercises related to the skills you have learned."
+    },
+    {
+      level: "Intermediate",
+      title: "Advanced Skill Development",
+      description: "Improve your knowledge and develop professional skills.",
+      courses: skills.slice(middle).join(", ") || "Professional Skills, Tools",
+      duration: "3 weeks",
+      practice: "Practice your skills through real-world learning activities."
+    },
+    {
+      level: "Intermediate",
+      title: "Practical Project",
+      description: `Apply your knowledge through a project related to ${career.title}.`,
+      courses: "Project Planning, Implementation, Testing",
+      duration: "2 weeks",
+      practice: `Build a small project that demonstrates your ${career.title} skills.`
+    },
+    {
+      level: "Advanced",
+      title: "Career Preparation",
+      description: "Prepare yourself for professional opportunities.",
+      courses: "Portfolio, Resume, Interview Preparation",
+      duration: "2 weeks",
+      practice: "Prepare a resume and portfolio showcasing your projects."
+    }
+  ];
+}
+
 function getResources(career, index, step) {
   if (studyResources[career]?.[index]) {
     return studyResources[career][index];
@@ -299,7 +382,10 @@ function getResources(career, index, step) {
   ];
 }
 
-function LearningRoadmap() {
+function LearningRoadmap({ currentUser }) {
+  const userId = currentUser?.userId || currentUser?._id || "unknown";
+  const storageKey = `unicareerLearningRoadmap_${userId}`;
+
   const [savedData] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(storageKey)) || {};
@@ -307,6 +393,10 @@ function LearningRoadmap() {
       return {};
     }
   });
+
+  const [careers, setCareers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [career, setCareer] = useState(
     savedData.career || "Frontend Developer"
@@ -320,17 +410,86 @@ function LearningRoadmap() {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadCareers() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const token = localStorage.getItem("unicareerToken");
+
+        const response = await fetch(
+          "http://localhost:5000/api/admin/student/careers",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            },
+            signal: controller.signal
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Unable to load careers.");
+        }
+
+        const careerList = Array.isArray(data.careers)
+          ? data.careers
+          : [];
+
+        setCareers(
+          careerList
+            .map((item) => ({
+              ...item,
+              title: getCareerName(item)
+            }))
+            .filter((item) => item.title)
+        );
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setError(err.message || "Unable to load careers.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadCareers();
+
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     localStorage.setItem(
       storageKey,
       JSON.stringify({ career, completedByCareer })
     );
-  }, [career, completedByCareer]);
+  }, [storageKey, career, completedByCareer]);
+
+  const careerOptions = useMemo(() => {
+    return [...new Set([
+      ...careers.map((item) => item.title),
+      ...popularCareers
+    ])];
+  }, [careers]);
 
   const searchResults = careerOptions.filter((item) =>
     item.toLowerCase().includes(searchCareer.trim().toLowerCase())
   );
 
-  const steps = roadmaps[career] || customRoadmap;
+  const selectedCareerData = careers.find(
+    (item) => item.title.toLowerCase() === career.toLowerCase()
+  );
+
+  const steps = roadmaps[career] ||
+    (selectedCareerData
+      ? createCareerRoadmap(selectedCareerData)
+      : customRoadmap);
+
   const completed = completedByCareer[career] || [];
   const progress = Math.round((completed.length / steps.length) * 100);
 
@@ -340,6 +499,7 @@ function LearningRoadmap() {
 
   const selectCareer = (value) => {
     const newCareer = value.trim();
+
     if (!newCareer) return;
 
     setCareer(newCareer);
@@ -372,7 +532,7 @@ function LearningRoadmap() {
         <p className="roadmap-label">YOUR LEARNING JOURNEY</p>
         <h1>Learning Roadmap</h1>
         <p>
-          Follow your learning path, practice your skills, and prepare for
+          Follow a structured learning path, practice your skills, and prepare for
           your dream career.
         </p>
       </div>
@@ -394,6 +554,7 @@ function LearningRoadmap() {
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
+
                 if (searchResults.length > 0) {
                   selectCareer(searchResults[0]);
                 } else {
@@ -460,10 +621,24 @@ function LearningRoadmap() {
         >
           <option value="" disabled>Select a career</option>
           {careerOptions.map((item) => (
-            <option key={item} value={item}>{item}</option>
+            <option key={item} value={item}>
+              {item}
+            </option>
           ))}
         </select>
       </div>
+
+      {loading && (
+        <div className="roadmap-summary">
+          Loading career information...
+        </div>
+      )}
+
+      {error && (
+        <div className="roadmap-summary">
+          <p className="career-no-result">{error}</p>
+        </div>
+      )}
 
       <div className="roadmap-summary">
         <div className="roadmap-summary-heading">
@@ -471,6 +646,7 @@ function LearningRoadmap() {
             <p className="roadmap-label">YOUR SELECTED CAREER</p>
             <h2>{career}</h2>
           </div>
+
           <span className="roadmap-step-count">
             {steps.length} Learning Steps
           </span>
@@ -482,6 +658,7 @@ function LearningRoadmap() {
               <h3>Your Learning Progress</h3>
               <p>{completed.length} of {steps.length} steps completed</p>
             </div>
+
             <span>{progress}%</span>
           </div>
 

@@ -303,7 +303,7 @@ function Dashboard({ onLogout, currentUser }) {
         return <SkillGapAnalysis currentUser={currentUser} />;
 
       case "Learning Roadmap":
-        return <LearningRoadmap />;
+  return <LearningRoadmap currentUser={currentUser} />;
 
       case "Chat History":
         return <ChatHistory currentUser={currentUser} />;
