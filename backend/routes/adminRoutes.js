@@ -7,6 +7,25 @@ const { verifyToken, verifyAdmin } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+router.get("/student/careers", verifyToken, async (req, res) => {
+  try {
+    const careers = await Career.find().sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      totalCareers: careers.length,
+      careers,
+    });
+  } catch (error) {
+    console.error("Fetch Student Careers Error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch careers.",
+    });
+  }
+});
+
 router.get("/students", verifyToken, verifyAdmin, async (req, res) => {
   try {
     const students = await User.find({ role: "student" })
@@ -88,57 +107,6 @@ router.post("/careers", verifyToken, verifyAdmin, async (req, res) => {
     });
   }
 });
-
-router.delete("/careers/:id", verifyToken, verifyAdmin, async (req, res) => {
-  try {
-    const career = await Career.findByIdAndDelete(req.params.id);
-
-    if (!career) {
-      return res.status(404).json({
-        success: false,
-        message: "Career not found.",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Career deleted successfully.",
-    });
-  } catch (error) {
-    console.error("Delete Career Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to delete career.",
-    });
-  }
-});
-
-router.delete("/careers/:id", verifyToken, verifyAdmin, async (req, res) => {
-  try {
-    const career = await Career.findByIdAndDelete(req.params.id);
-
-    if (!career) {
-      return res.status(404).json({
-        success: false,
-        message: "Career not found.",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Career deleted successfully.",
-    });
-  } catch (error) {
-    console.error("Delete Career Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to delete career.",
-    });
-  }
-});
-
 
 router.delete("/careers/:id", verifyToken, verifyAdmin, async (req, res) => {
   try {
@@ -284,6 +252,5 @@ router.get("/dashboard-stats", verifyToken, verifyAdmin, async (req, res) => {
     });
   }
 });
-
 
 module.exports = router;

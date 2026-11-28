@@ -3,129 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import "./CareerGuidance.css";
 import CareerChat from "./CareerChat";
 
-const careerData = [
-  {
-    title: "Frontend Developer",
-    category: "Web Development",
-    description: "Build responsive and interactive websites and user interfaces.",
-    requiredSkills: ["HTML", "CSS", "JavaScript", "React", "Git"],
-    relatedInterests: ["web development", "frontend", "design", "website"],
-    goalKeywords: ["frontend", "web developer", "web development"]
-  },
-  {
-    title: "Backend Developer",
-    category: "Software Development",
-    description: "Develop server-side applications, APIs and database systems.",
-    requiredSkills: ["Java", "Python", "SQL", "Database", "API", "Git"],
-    relatedInterests: ["backend", "software development", "database", "programming"],
-    goalKeywords: ["backend", "software engineer", "backend developer"]
-  },
-  {
-    title: "Full Stack Developer",
-    category: "Web Development",
-    description: "Work with both frontend and backend technologies.",
-    requiredSkills: ["HTML", "CSS", "JavaScript", "React", "Node.js", "SQL", "Git"],
-    relatedInterests: ["web development", "full stack", "frontend", "backend"],
-    goalKeywords: ["full stack", "fullstack"]
-  },
-  {
-    title: "Data Analyst",
-    category: "Data Science",
-    description: "Analyze data and create useful insights for decision-making.",
-    requiredSkills: ["Python", "SQL", "Excel", "Statistics", "Data Visualization"],
-    relatedInterests: ["data analysis", "statistics", "data science", "research"],
-    goalKeywords: ["data analyst", "data analysis"]
-  },
-  {
-    title: "Machine Learning Engineer",
-    category: "Artificial Intelligence",
-    description: "Build and evaluate machine learning models and intelligent systems.",
-    requiredSkills: ["Python", "Mathematics", "Statistics", "Machine Learning", "SQL"],
-    relatedInterests: ["artificial intelligence", "machine learning", "data science", "research"],
-    goalKeywords: ["machine learning", "ai engineer", "artificial intelligence"]
-  },
-  {
-    title: "UI/UX Designer",
-    category: "Design",
-    description: "Design user-friendly digital products and improve user experiences.",
-    requiredSkills: ["UI Design", "UX Design", "Figma", "Prototyping", "Communication"],
-    relatedInterests: ["design", "ui", "ux", "creative design"],
-    goalKeywords: ["ui designer", "ux designer", "ui ux"]
-  },
-  {
-    title: "Software Engineer",
-    category: "Software Development",
-    description: "Design, develop, test and maintain software applications.",
-    requiredSkills: ["Programming", "Java", "Python", "Data Structures", "OOP", "Git"],
-    relatedInterests: ["programming", "software development", "problem solving"],
-    goalKeywords: ["software engineer", "software developer"]
-  },
-  {
-    title: "Cybersecurity Analyst",
-    category: "Cybersecurity",
-    description: "Protect computer systems, networks and data from cyber threats.",
-    requiredSkills: ["Networking", "Linux", "Python", "Cybersecurity", "Security Tools"],
-    relatedInterests: ["security", "cybersecurity", "networking"],
-    goalKeywords: ["cybersecurity", "security analyst"]
-  },
-  {
-    title: "Mobile App Developer",
-    category: "Mobile Development",
-    description: "Create mobile applications for Android and iOS devices.",
-    requiredSkills: ["Java", "Kotlin", "Flutter", "Dart", "Firebase"],
-    relatedInterests: ["mobile app", "android", "ios", "app development"],
-    goalKeywords: ["mobile developer", "app developer"]
-  },
-  {
-    title: "Cloud Engineer",
-    category: "Cloud Computing",
-    description: "Build and manage cloud infrastructure and services.",
-    requiredSkills: ["AWS", "Azure", "Linux", "Networking", "Docker"],
-    relatedInterests: ["cloud", "cloud computing", "devops"],
-    goalKeywords: ["cloud engineer", "cloud computing"]
-  },
-  {
-    title: "DevOps Engineer",
-    category: "Software Development",
-    description: "Automate software development, deployment and infrastructure processes.",
-    requiredSkills: ["Linux", "Docker", "Kubernetes", "Git", "CI/CD"],
-    relatedInterests: ["devops", "automation", "software development"],
-    goalKeywords: ["devops", "devops engineer"]
-  },
-  {
-    title: "Graphic Designer",
-    category: "Creative Design",
-    description: "Create visual content, branding materials and digital designs.",
-    requiredSkills: ["Photoshop", "Illustrator", "Canva", "Typography", "Creativity"],
-    relatedInterests: ["graphic design", "creative", "design"],
-    goalKeywords: ["graphic designer", "graphic design"]
-  },
-  {
-    title: "Database Administrator",
-    category: "Database Management",
-    description: "Manage, maintain and secure organizational databases.",
-    requiredSkills: ["SQL", "MySQL", "MongoDB", "Database", "Backup"],
-    relatedInterests: ["database", "sql", "data management"],
-    goalKeywords: ["database administrator", "database"]
-  },
-  {
-    title: "AI Engineer",
-    category: "Artificial Intelligence",
-    description: "Develop intelligent applications using artificial intelligence technologies.",
-    requiredSkills: ["Python", "Machine Learning", "Deep Learning", "Mathematics", "NLP"],
-    relatedInterests: ["artificial intelligence", "ai", "machine learning"],
-    goalKeywords: ["ai engineer", "artificial intelligence"]
-  },
-  {
-    title: "Business Analyst",
-    category: "Business",
-    description: "Analyze business needs and help organizations make better decisions.",
-    requiredSkills: ["Excel", "SQL", "Communication", "Data Analysis", "Problem Solving"],
-    relatedInterests: ["business", "analysis", "management"],
-    goalKeywords: ["business analyst", "business analysis"]
-  }
-];
-
 const normalize = (value) =>
   String(value || "").trim().toLowerCase();
 
@@ -140,37 +17,51 @@ function getSkillLevel(level) {
 }
 
 function getCareerAnalysis(career, skills, interests, careerGoal) {
+  const requiredSkills = Array.isArray(career.requiredSkills)
+    ? career.requiredSkills
+    : [];
+
+  const relatedInterests = Array.isArray(career.relatedInterests)
+    ? career.relatedInterests
+    : [career.category, career.title].filter(Boolean);
+
+  const goalKeywords = Array.isArray(career.goalKeywords)
+    ? career.goalKeywords
+    : [career.title, career.category].filter(Boolean);
+
   const normalizedSkills = skills.map((skill) => ({
     name: normalize(skill.skillName),
     level: getSkillLevel(skill.level)
   }));
 
-  const matchedSkills = career.requiredSkills.filter((requiredSkill) =>
+  const matchedSkills = requiredSkills.filter((requiredSkill) =>
     normalizedSkills.some((skill) =>
       skill.name === normalize(requiredSkill)
     )
   );
 
-  const missingSkills = career.requiredSkills.filter(
+  const missingSkills = requiredSkills.filter(
     (requiredSkill) => !matchedSkills.includes(requiredSkill)
   );
 
-  const interestMatches = career.relatedInterests.filter((interest) =>
+  const interestMatches = relatedInterests.filter((interest) =>
     interests.some((item) =>
       normalize(item).includes(normalize(interest)) ||
       normalize(interest).includes(normalize(item))
     )
   );
 
-  const goalMatch = career.goalKeywords.some((keyword) =>
+  const goalMatch = goalKeywords.some((keyword) =>
     normalize(careerGoal).includes(normalize(keyword))
   );
 
-  const skillScore =
-    (matchedSkills.length / career.requiredSkills.length) * 70;
+  const skillScore = requiredSkills.length
+    ? (matchedSkills.length / requiredSkills.length) * 70
+    : 0;
 
-  const interestScore =
-    (interestMatches.length / career.relatedInterests.length) * 20;
+  const interestScore = relatedInterests.length
+    ? (interestMatches.length / relatedInterests.length) * 20
+    : 0;
 
   const goalScore = goalMatch ? 10 : 0;
 
@@ -181,6 +72,7 @@ function getCareerAnalysis(career, skills, interests, careerGoal) {
 
   return {
     ...career,
+    requiredSkills,
     matchedSkills,
     missingSkills,
     interestMatches,
@@ -194,6 +86,9 @@ function CareerGuidance({ currentUser, mode = "recommendations" }) {
 
   const [profile, setProfile] = useState({});
   const [skills, setSkills] = useState([]);
+  const [careers, setCareers] = useState([]);
+  const [loadingCareers, setLoadingCareers] = useState(true);
+  const [careerError, setCareerError] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCareer, setSelectedCareer] = useState(null);
@@ -216,6 +111,40 @@ function CareerGuidance({ currentUser, mode = "recommendations" }) {
     }
   }, [userId]);
 
+  useEffect(() => {
+    async function fetchCareers() {
+      try {
+        setLoadingCareers(true);
+        setCareerError("");
+
+        const token = localStorage.getItem("unicareerToken");
+
+        const response = await fetch(
+          "http://localhost:5000/api/admin/student/careers",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to load careers.");
+        }
+
+        setCareers(Array.isArray(data.careers) ? data.careers : []);
+      } catch (error) {
+        setCareerError(error.message);
+      } finally {
+        setLoadingCareers(false);
+      }
+    }
+
+    fetchCareers();
+  }, []);
+
   const interests = useMemo(() => {
     return String(profile.interests || "")
       .split(/[,;]+/)
@@ -224,7 +153,7 @@ function CareerGuidance({ currentUser, mode = "recommendations" }) {
   }, [profile.interests]);
 
   const analysis = useMemo(() => {
-    return careerData
+    return careers
       .map((career) =>
         getCareerAnalysis(
           career,
@@ -234,7 +163,7 @@ function CareerGuidance({ currentUser, mode = "recommendations" }) {
         )
       )
       .sort((a, b) => b.matchScore - a.matchScore);
-  }, [profile, skills, interests]);
+  }, [careers, profile, skills, interests]);
 
   const recommendations = showAll
     ? analysis
@@ -390,7 +319,7 @@ function CareerGuidance({ currentUser, mode = "recommendations" }) {
                       ? "selected"
                       : ""
                   }`}
-                  key={career.title}
+                  key={career._id || career.title}
                   onClick={() => setSelectedCareer(career)}
                 >
                   <span>
@@ -542,12 +471,32 @@ function CareerGuidance({ currentUser, mode = "recommendations" }) {
 
       </div>
 
+      {loadingCareers && (
+        <div className="career-notice">
+          <p>Loading career recommendations...</p>
+        </div>
+      )}
+
+      {!loadingCareers && careerError && (
+        <div className="career-notice">
+          <h3>Unable to Load Careers</h3>
+          <p>{careerError}</p>
+        </div>
+      )}
+
+      {!loadingCareers && !careerError && careers.length === 0 && (
+        <div className="career-notice">
+          <h3>No Careers Available Yet</h3>
+          <p>Career paths added by the administrator will appear here.</p>
+        </div>
+      )}
+
       <div className="career-recommendation-list">
 
-        {recommendations.map((career) => (
+        {!loadingCareers && !careerError && recommendations.map((career) => (
           <article
             className="career-recommendation-card"
-            key={career.title}
+            key={career._id || career.title}
           >
 
             <div className="career-card-top">
@@ -629,7 +578,7 @@ function CareerGuidance({ currentUser, mode = "recommendations" }) {
         <strong>How this analysis works</strong>
         <p>
           Recommendations are calculated using your saved profile
-          and our career-skill dataset. Match percentages are
+          and your administrator's career dataset. Match percentages are
           indicative scores, not guaranteed employment predictions.
         </p>
       </div>

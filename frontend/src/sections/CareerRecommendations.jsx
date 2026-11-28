@@ -1,144 +1,168 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./CareerRecommendations.css";
-
-const careerData = [
-  {
-    title: "Frontend Developer",
-    description: "Build attractive, interactive and responsive websites.",
-    skills: ["HTML", "CSS", "JavaScript", "React", "Responsive Design"],
-    opportunities: ["Frontend Developer", "React Developer", "UI Developer"],
-    learning: ["HTML and CSS", "JavaScript", "React", "Responsive Design", "Build Projects"],
-  },
-  {
-    title: "Backend Developer",
-    description: "Develop server-side applications, APIs and databases.",
-    skills: ["JavaScript", "Node.js", "Express.js", "MongoDB", "SQL"],
-    opportunities: ["Backend Developer", "API Developer", "Software Engineer"],
-    learning: ["Programming Fundamentals", "Node.js", "Express.js", "Database Management", "API Development"],
-  },
-  {
-    title: "UI/UX Designer",
-    description: "Create user-friendly digital experiences and interfaces.",
-    skills: ["Figma", "UI Design", "UX Design", "Wireframing", "Prototyping"],
-    opportunities: ["UI Designer", "UX Designer", "Product Designer"],
-    learning: ["Design Fundamentals", "Figma", "Wireframing", "Prototyping", "Portfolio Development"],
-  },
-  {
-    title: "Data Analyst",
-    description: "Analyze information and discover useful business insights.",
-    skills: ["Python", "SQL", "Excel", "Statistics", "Data Visualization"],
-    opportunities: ["Data Analyst", "Business Analyst", "Research Analyst"],
-    learning: ["Excel", "SQL", "Python", "Statistics", "Data Visualization"],
-  },
-  {
-    title: "Data Scientist",
-    description: "Use data, statistics and machine learning to solve problems.",
-    skills: ["Python", "Statistics", "SQL", "Machine Learning", "Data Visualization"],
-    opportunities: ["Data Scientist", "Machine Learning Analyst", "Research Scientist"],
-    learning: ["Python", "Statistics", "SQL", "Machine Learning", "Real-world Projects"],
-  },
-  {
-    title: "AI Engineer",
-    description: "Develop intelligent applications using artificial intelligence.",
-    skills: ["Python", "Machine Learning", "Deep Learning", "Mathematics", "AI"],
-    opportunities: ["AI Engineer", "Machine Learning Engineer", "AI Developer"],
-    learning: ["Python", "Mathematics", "Machine Learning", "Deep Learning", "AI Projects"],
-  },
-  {
-    title: "Cybersecurity Specialist",
-    description: "Protect computer systems, networks and digital information.",
-    skills: ["Networking", "Linux", "Cybersecurity", "Ethical Hacking", "Security Tools"],
-    opportunities: ["Security Analyst", "Ethical Hacker", "Security Engineer"],
-    learning: ["Networking", "Linux", "Security Fundamentals", "Ethical Hacking", "Security Labs"],
-  },
-  {
-    title: "Mobile App Developer",
-    description: "Create applications for Android and iOS devices.",
-    skills: ["Java", "Kotlin", "Flutter", "Dart", "React Native"],
-    opportunities: ["Android Developer", "iOS Developer", "Mobile App Developer"],
-    learning: ["Programming Fundamentals", "Mobile Development", "Flutter or React Native", "App Design", "Build Apps"],
-  },
-  {
-    title: "Game Developer",
-    description: "Design and develop interactive video games.",
-    skills: ["C++", "C#", "Unity", "Unreal Engine", "Game Design"],
-    opportunities: ["Game Programmer", "Game Designer", "Game Developer"],
-    learning: ["Programming", "Game Design", "Unity or Unreal Engine", "Game Physics", "Build Games"],
-  },
-  {
-    title: "Software Engineer",
-    description: "Design, develop, test and maintain software applications.",
-    skills: ["Java", "Python", "C++", "Data Structures", "Problem Solving"],
-    opportunities: ["Software Engineer", "Software Developer", "Application Developer"],
-    learning: ["Programming", "Data Structures", "Algorithms", "Software Development", "Build Projects"],
-  },
-];
 
 function normalize(value) {
   return String(value || "").toLowerCase().trim();
 }
 
-// Custom career for any user search
+function normalizeSkill(value) {
+  const skill = normalize(value).replace(/[^a-z0-9]/g, "");
+
+  const aliases = {
+    reactjs: "react",
+    nodejs: "node",
+    js: "javascript",
+    uiuxdesign: "uiux",
+    uiux: "uiux",
+    mongodb: "mongodb",
+    mysql: "mysql"
+  };
+
+  return aliases[skill] || skill;
+}
+
 function createCareer(title) {
   return {
     title,
+    category: "Career Exploration",
     description: `${title} is a professional career path where you can develop specialized knowledge, practical skills and industry experience.`,
-
     skills: [
       "Communication",
       "Problem Solving",
       "Technical Knowledge",
       "Critical Thinking",
-      "Practical Experience",
+      "Practical Experience"
     ],
-
     opportunities: [
       `${title} Specialist`,
       `${title} Professional`,
-      `${title} Consultant`,
+      `${title} Consultant`
     ],
-
     learning: [
       `Research about ${title}`,
       "Learn fundamental concepts",
       "Develop relevant professional skills",
       "Practice real-world projects",
-      "Build a professional portfolio",
+      "Build a professional portfolio"
     ],
+    isCustomCareer: true
   };
 }
 
-// Calculate career matching
 function calculateMatch(career, userSkillNames) {
-  const matchedSkills = career.skills.filter((requiredSkill) =>
-    userSkillNames.includes(normalize(requiredSkill))
+  const skills = Array.isArray(career.skills) ? career.skills : [];
+
+  const matchedSkills = skills.filter((requiredSkill) =>
+    userSkillNames.includes(normalizeSkill(requiredSkill))
   );
 
-  const missingSkills = career.skills.filter(
+  const missingSkills = skills.filter(
     (skill) => !matchedSkills.includes(skill)
   );
 
-  const percentage = Math.round(
-    (matchedSkills.length / career.skills.length) * 100
-  );
+  const percentage = skills.length
+    ? Math.round((matchedSkills.length / skills.length) * 100)
+    : 0;
 
   return {
+    ...career,
     matchedSkills,
     missingSkills,
-    percentage,
+    percentage
   };
 }
 
 function CareerRecommendations({ mySkills = [] }) {
+  const [careers, setCareers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [selectedCareer, setSelectedCareer] = useState(null);
 
-  // Get skills from My Skills
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchCareers() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const token = localStorage.getItem("unicareerToken");
+
+        if (!token) {
+          throw new Error("Please log in again to view career recommendations.");
+        }
+
+        const response = await fetch(
+          "http://localhost:5000/api/admin/student/careers",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            },
+            signal: controller.signal
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Unable to load careers.");
+        }
+
+        const careerList = Array.isArray(data.careers)
+          ? data.careers
+          : [];
+
+        const formattedCareers = careerList.map((career) => {
+          const requiredSkills = Array.isArray(career.requiredSkills)
+            ? career.requiredSkills
+            : [];
+
+          return {
+            ...career,
+            skills: requiredSkills,
+            opportunities: [
+              `${career.title} Specialist`,
+              `${career.title} Professional`,
+              `${career.title} Consultant`
+            ],
+            learning: requiredSkills.length
+              ? [
+                  `Learn the fundamentals of ${career.title}`,
+                  ...requiredSkills.map((skill) => `Learn ${skill}`),
+                  "Practice with real-world projects",
+                  "Build a professional portfolio"
+                ]
+              : [
+                  "Research the career requirements",
+                  "Learn the fundamental concepts",
+                  "Practice with relevant projects"
+                ]
+          };
+        });
+
+        setCareers(formattedCareers);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setError(err.message || "Unable to connect to the server.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchCareers();
+
+    return () => controller.abort();
+  }, []);
+
   const userSkillNames = useMemo(() => {
     return mySkills
       .map((skill) =>
-        normalize(
+        normalizeSkill(
           typeof skill === "string"
             ? skill
             : skill.skillName || skill.name
@@ -147,17 +171,12 @@ function CareerRecommendations({ mySkills = [] }) {
       .filter(Boolean);
   }, [mySkills]);
 
-  // Personalized career recommendations
   const recommendations = useMemo(() => {
-    return careerData
-      .map((career) => ({
-        ...career,
-        ...calculateMatch(career, userSkillNames),
-      }))
+    return careers
+      .map((career) => calculateMatch(career, userSkillNames))
       .sort((a, b) => b.percentage - a.percentage);
-  }, [userSkillNames]);
+  }, [careers, userSkillNames]);
 
-  // Search any career
   const handleSearch = (e) => {
     e.preventDefault();
 
@@ -165,19 +184,18 @@ function CareerRecommendations({ mySkills = [] }) {
 
     if (!query) return;
 
-    const foundCareer = careerData.find(
+    const foundCareer = recommendations.find(
       (career) => normalize(career.title) === normalize(query)
     );
 
-    const career = foundCareer || createCareer(query);
+    const career = foundCareer || calculateMatch(
+      createCareer(query),
+      userSkillNames
+    );
 
-    setSelectedCareer({
-      ...career,
-      ...calculateMatch(career, userSkillNames),
-    });
+    setSelectedCareer(career);
   };
 
-  // Select recommended career
   const selectCareer = (career) => {
     setSearch(career.title);
     setSelectedCareer(career);
@@ -186,7 +204,6 @@ function CareerRecommendations({ mySkills = [] }) {
   return (
     <div className="recommendations-page">
 
-      {/* Header */}
       <div className="recommendations-header">
         <p className="recommendations-label">
           YOUR FUTURE STARTS HERE
@@ -200,7 +217,6 @@ function CareerRecommendations({ mySkills = [] }) {
         </p>
       </div>
 
-      {/* Summary */}
       <div className="personalized-summary">
         <div>
           <span className="summary-number">
@@ -211,7 +227,7 @@ function CareerRecommendations({ mySkills = [] }) {
 
         <div>
           <span className="summary-number">
-            {careerData.length}
+            {careers.length}
           </span>
           <p>Career Paths</p>
         </div>
@@ -224,7 +240,6 @@ function CareerRecommendations({ mySkills = [] }) {
         </div>
       </div>
 
-      {/* Custom Career Search */}
       <form
         className="career-search-form"
         onSubmit={handleSearch}
@@ -233,7 +248,10 @@ function CareerRecommendations({ mySkills = [] }) {
           type="text"
           placeholder="Search any career you are interested in..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setSelectedCareer(null);
+          }}
         />
 
         <button type="submit">
@@ -241,7 +259,6 @@ function CareerRecommendations({ mySkills = [] }) {
         </button>
       </form>
 
-      {/* Empty Skills Message */}
       {mySkills.length === 0 && (
         <div className="career-info-card">
           <h3>Add Your Skills</h3>
@@ -253,59 +270,82 @@ function CareerRecommendations({ mySkills = [] }) {
         </div>
       )}
 
-      {/* Career Recommendations */}
-      <section className="popular-careers">
+      {loading && (
+        <div className="career-info-card">
+          <h3>Loading Careers...</h3>
+          <p>Fetching career information from the database.</p>
+        </div>
+      )}
 
-        <div className="recommendation-section-heading">
-          <h2>Recommended Careers For You</h2>
+      {!loading && error && (
+        <div className="career-info-card">
+          <h3>Unable to Load Careers</h3>
+          <p>{error}</p>
+        </div>
+      )}
 
+      {!loading && !error && careers.length === 0 && (
+        <div className="career-info-card">
+          <h3>No Careers Available</h3>
           <p>
-            Ranked according to your current skills.
+            Careers added by the administrator will appear here.
           </p>
         </div>
+      )}
 
-        <div className="career-recommendation-grid">
+      {!loading && !error && careers.length > 0 && (
+        <section className="popular-careers">
 
-          {recommendations.map((career) => (
-            <div
-              className="recommendation-card"
-              key={career.title}
-            >
-              <span className="career-match">
-                {career.percentage}% Match
-              </span>
+          <div className="recommendation-section-heading">
+            <h2>Recommended Careers For You</h2>
 
-              <h3>{career.title}</h3>
+            <p>
+              Ranked according to your current skills.
+            </p>
+          </div>
 
-              <p>{career.description}</p>
+          <div className="career-recommendation-grid">
 
-              <div className="match-progress">
-                <div
-                  className="match-progress-fill"
-                  style={{
-                    width: `${career.percentage}%`,
-                  }}
-                />
-              </div>
-
-              <p>
-                {career.matchedSkills.length} of{" "}
-                {career.skills.length} skills matched
-              </p>
-
-              <button
-                type="button"
-                onClick={() => selectCareer(career)}
+            {recommendations.map((career) => (
+              <div
+                className="recommendation-card"
+                key={career._id || career.title}
               >
-                Explore Career →
-              </button>
-            </div>
-          ))}
+                <span className="career-match">
+                  {career.percentage}% Match
+                </span>
 
-        </div>
-      </section>
+                <h3>{career.title}</h3>
 
-      {/* Selected Career Details */}
+                <p>{career.description}</p>
+
+                <div className="match-progress">
+                  <div
+                    className="match-progress-fill"
+                    style={{
+                      width: `${career.percentage}%`
+                    }}
+                  />
+                </div>
+
+                <p>
+                  {career.matchedSkills.length} of{" "}
+                  {career.skills.length} skills matched
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => selectCareer(career)}
+                >
+                  Explore Career →
+                </button>
+              </div>
+            ))}
+
+          </div>
+        </section>
+      )}
+
       {selectedCareer && (
         <section className="career-details">
 
@@ -327,13 +367,23 @@ function CareerRecommendations({ mySkills = [] }) {
             </button>
           </div>
 
-          {/* Overview */}
           <div className="career-info-card">
             <h3>Career Overview</h3>
             <p>{selectedCareer.description}</p>
+
+            {selectedCareer.category && (
+              <p>Category: {selectedCareer.category}</p>
+            )}
+
+            {selectedCareer.averageSalary && (
+              <p>Average Salary: {selectedCareer.averageSalary}</p>
+            )}
+
+            {selectedCareer.demand && (
+              <p>Industry Demand: {selectedCareer.demand}</p>
+            )}
           </div>
 
-          {/* Match */}
           <div className="career-info-card">
             <h3>Your Career Match</h3>
 
@@ -347,7 +397,6 @@ function CareerRecommendations({ mySkills = [] }) {
             </p>
           </div>
 
-          {/* Required Skills */}
           <div className="career-info-card">
             <h3>Required Skills</h3>
 
@@ -358,7 +407,6 @@ function CareerRecommendations({ mySkills = [] }) {
             </div>
           </div>
 
-          {/* Matching Skills */}
           <div className="career-info-card">
             <h3>Your Matching Skills</h3>
 
@@ -373,7 +421,6 @@ function CareerRecommendations({ mySkills = [] }) {
             )}
           </div>
 
-          {/* Missing Skills */}
           <div className="career-info-card">
             <h3>Skills You Need to Develop</h3>
 
@@ -390,7 +437,6 @@ function CareerRecommendations({ mySkills = [] }) {
             )}
           </div>
 
-          {/* Opportunities */}
           <div className="career-info-card">
             <h3>Career Opportunities</h3>
 
@@ -401,13 +447,12 @@ function CareerRecommendations({ mySkills = [] }) {
             </ul>
           </div>
 
-          {/* Learning Direction */}
           <div className="career-info-card">
             <h3>Recommended Learning Direction</h3>
 
             <ol>
-              {selectedCareer.learning.map((item) => (
-                <li key={item}>{item}</li>
+              {selectedCareer.learning.map((item, index) => (
+                <li key={`${item}-${index}`}>{item}</li>
               ))}
             </ol>
           </div>
